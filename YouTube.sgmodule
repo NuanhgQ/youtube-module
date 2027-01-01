@@ -1,17 +1,23 @@
 #!name=YouTube NoAds (Self-Hosted)
-#!desc=Removes YouTube ads (Home, Search, Shorts, Player) and enables background playback (100% local, no external worker).
+#!desc=Removes YouTube ads (Home, Search, Shorts, Player) and enables background playback (Shadowrocket/Surge, 100% local).
 #!url=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/YouTube.sgmodule
 #!homepage=https://github.com/NuanhgQ/youtube-module
 #!icon=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/assets/youtube.png
-#!author=devchristian1337 (based on teaoea/shell)
+#!author=devchristian1337 (adapted for Shadowrocket)
 
 [Rule]
-AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
-AND,((DOMAIN,youtubei-att.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
-AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,QUIC)),REJECT
-AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,youtubei-att.googleapis.com),(PROTOCOL,UDP)),REJECT
+DOMAIN,ad.doubleclick.net,REJECT
+DOMAIN,googleads.g.doubleclick.net,REJECT
+DOMAIN,pagead2.googlesyndication.com,REJECT
+DOMAIN,ade.googlesyndication.com,REJECT
+DOMAIN,tpc.googlesyndication.com,REJECT
 
 [URL Rewrite]
+^https?:\/\/[a-z0-9-]+\.googlevideo\.com\/initplayback(?:\?[^#]*)?$ - reject-video
+^https?:\/\/[\w-]+\.googlevideo\.com\/(?!(dclk_video_ads|videoplayback\?)).+&oad - reject-200
 ^https?:\/\/(www|s)\.youtube\.com\/api\/stats\/ads - reject-200
 ^https?:\/\/(www|s)\.youtube\.com\/(pagead|ptracking) - reject-200
 ^https?:\/\/s\.youtube\.com\/api\/stats\/qoe\?adcontext - reject-200
@@ -20,12 +26,12 @@ AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 http-response ^https:\/\/(?:[\w-]+\.)*googlevideo\.com(?::443)?\/ header-del 'Alt-Svc'
 
 [Script]
-youtube-config-req = type=http-request, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.)?youtube\.com)\/youtubei\/v1\/log_event(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=2097152, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/request.min.js, argument="log_enabled=false&playback_region=original"
-youtube-playback-req = type=http-request, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:player\/ad_break|player|get_watch)(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=2097152, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/request.min.js, argument="log_enabled=false&playback_region=original"
-youtube-config-res = type=http-response, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.)?youtube\.com)\/youtubei\/v1\/(?:config|log_event)(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=2097152, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/response.min.js, argument="log_enabled=false"
-youtube-feed-res = type=http-response, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:browse|next|search)(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=2097152, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/response.min.js, argument="log_enabled=false&hide_home_shorts=false&hide_shorts_everywhere=false"
-youtube-playback-res = type=http-response, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:player|get_watch|reel\/reel_watch_sequence)(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=2097152, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/response.min.js, argument="log_enabled=false&background_playback=true"
-youtube-guide-res = type=http-response, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.)?youtube\.com)\/youtubei\/v1\/guide(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=2097152, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/response.min.js, argument="log_enabled=false&hide_shorts_tab=false&hide_create_button=false"
+youtube-config-req = type=http-request, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.)?youtube\.com)\/youtubei\/v1\/log_event(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=-1, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/request.min.js, argument=log_enabled=false&playback_region=original
+youtube-playback-req = type=http-request, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:player\/ad_break|player|get_watch)(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=-1, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/request.min.js, argument=log_enabled=false&playback_region=original
+youtube-config-res = type=http-response, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.)?youtube\.com)\/youtubei\/v1\/(?:config|log_event)(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=-1, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/response.min.js, argument=log_enabled=false
+youtube-feed-res = type=http-response, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:browse|next|search)(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=-1, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/response.min.js, argument=log_enabled=false&hide_home_shorts=false&hide_shorts_everywhere=false
+youtube-playback-res = type=http-response, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:player|get_watch|reel\/reel_watch_sequence)(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=-1, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/response.min.js, argument=log_enabled=false&background_playback=true
+youtube-guide-res = type=http-response, pattern=^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.)?youtube\.com)\/youtubei\/v1\/guide(?:\?[^#]*)?$, requires-body=true, binary-body-mode=true, max-size=-1, timeout=10, script-path=https://raw.githubusercontent.com/NuanhgQ/youtube-module/main/scripts/response.min.js, argument=log_enabled=false&hide_shorts_tab=false&hide_create_button=false
 
 [MITM]
 hostname = %APPEND% -redirector*.googlevideo.com, *.googlevideo.com, youtubei.googleapis.com, youtubei-att.googleapis.com, youtube.com, www.youtube.com, m.youtube.com, music.youtube.com, s.youtube.com
